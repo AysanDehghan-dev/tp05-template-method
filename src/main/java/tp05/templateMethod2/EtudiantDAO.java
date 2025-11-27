@@ -15,21 +15,23 @@ public class EtudiantDAO {
     }
 
     public void update(Etudiant etudiant) throws SQLException {
-          // à compléter...
+    	String sql = "update etudiant set nom = ? where etudiant_id = ?";
+        SQLSimpleHelper.update(sql, etudiant.getNom(), etudiant.getId());
     }
 
     public void delete(Long id) throws SQLException {
-        // à compléter...
+    	String sql = "delete from Etudiant where etudiant_id = ?";
+        SQLSimpleHelper.update(sql, id);
     }
 
     public Etudiant findById(Long id) throws SQLException {
-        // à compléter...
-        return null;
-    }
+    	String sql = "select * from Etudiant where etudiant_id = ?";
+        List<Etudiant> res = new EtudiantQueryTemplate(sql).execute(id);
+        return res.isEmpty() ? null : res.get(0);    }
 
     public List<Etudiant> findAll() throws SQLException {
-        // à compléter...
-        return null;
+    	String sql = "select * from Etudiant order by etudiant_id";
+        return new EtudiantQueryTemplate(sql).execute();
     }
 
     private static class EtudiantQueryTemplate extends SQLQueryTemplate<Etudiant> {        

@@ -8,17 +8,19 @@ import java.util.List;
 
 public class EtudiantDAO {
 
-    public void save(Etudiant etudiant) throws SQLException {
-        String sql = "insert into Etudiant values (?,?)";
-        try (
-                // Fermeture automatique avec try-with-resources
-                Connection connection = ConnectionFactory.getInstance().getConnection();
-                PreparedStatement pst = connection.prepareStatement(sql);) {
-            pst.setLong(1, etudiant.getId());
-            pst.setString(2, etudiant.getNom());
-            pst.executeUpdate();         
-        } 
-    }
+	public void save(Etudiant etudiant) throws SQLException {
+	    new SQLConnectionTemplate() {
+	        @Override
+	        protected void executerAvecConnexion(Connection c) throws SQLException {
+	            String sql = "insert into Etudiant values (?,?)";
+	            try (PreparedStatement pst = c.prepareStatement(sql)) {
+	                pst.setLong(1, etudiant.getId());
+	                pst.setString(2, etudiant.getNom());
+	                pst.executeUpdate();
+	            }
+	        }
+	    }.executer();
+	}
 
     public void update(Etudiant etudiant) throws SQLException {
         String sql = "update etudiant set nom = ? where etudiant_id = ?";
@@ -45,23 +47,24 @@ public class EtudiantDAO {
     }
 
     public Etudiant findById(Long id) throws SQLException {
-        Etudiant etudiant = null;
-        String sql = "select * from Etudiant where etudiant_id = ?";
-        try (
-                // Fermeture automatique avec try-with-resources
-                Connection connection = ConnectionFactory.getInstance().getConnection();
-                PreparedStatement pst = connection.prepareStatement(sql);) {
-            pst.setLong(1, id);
-            try (ResultSet res = pst.executeQuery()) { // try-with-ressources pour fermer res à coup sûr.
-                if (res.next()) {
-                    Long idRes = res.getLong("ETUDIANT_ID");
-                    String nomRes = res.getString("NOM");
-                    etudiant = new Etudiant(idRes, nomRes);
+        return new SQLConnectionTemplatee<Etudiant>() {
+            @Override
+            protected Etudiant executerAvecConnexion(Connection c) throws SQLException {
+                Etudiant etudiant = null;
+                String sql = "select * from Etudiant where etudiant_id = ?";
+                try (PreparedStatement pst = c.prepareStatement(sql)) {
+                    pst.setLong(1, id);
+                    try (ResultSet res = pst.executeQuery()) {
+                        if (res.next()) {
+                            Long idRes = res.getLong("ETUDIANT_ID");
+                            String nomRes = res.getString("NOM");
+                            etudiant = new Etudiant(idRes, nomRes);
+                        }
+                    }
                 }
-                // sinon : résultat null.
+                return etudiant;
             }
-        } 
-        return etudiant;
+        }.executer();
     }
 
     public List<Etudiant> findAll() throws SQLException {
